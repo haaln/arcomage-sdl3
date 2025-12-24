@@ -1,0 +1,11 @@
+#define DEBUG_IMGUI     1
+#define LOG_ENABLED     1
+#define DISCARD_ONLY    0
+#define DEBUG_TEXT      1
+#define TEXTURE_MAP     1
+#define AUTOPLAY        0
+#define SPEED_ANIMATION 0
+#define VFX_LOOKUP      1
+#define INPUT_LUT       0
+#define NO_MENU         0
+#define PLATFORM_DELAY  1
