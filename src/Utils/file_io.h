@@ -5,6 +5,7 @@ struct hash_map_t;
 struct SDL_Texture;
 struct string_t;
 struct StackAllocator;
+struct ArenaAllocator;
 struct renderer_t;
 struct texture_asset_t;
 struct arena_t;
