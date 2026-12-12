@@ -1,7 +1,13 @@
 #ifndef ASSETS_H
 #define ASSETS_H
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include "Core/types.h"
+
+#include <SDL3/SDL_rect.h>
+#include <SDL3/SDL_render.h>
 
 #define MAX_TEXTURES 256
 #define MAX_SOUNDS   32
@@ -60,17 +66,17 @@ typedef struct texture_asset_t {
 
 typedef struct sound_asset_t {
     const char *filename;
-    MIX_Audio *audio;
+    struct MIX_Audio *audio;
 } sound_asset_t;
 
 typedef struct asset_manager_t {
     texture_asset_t *texture_asset[MAX_TEXTURES];
-    hash_map_t *texture_hash_table;
+    struct hash_map_t *texture_hash_table;
     texture_asset_t *texture_cache[MAX_TEXTURES];
     u16 texture_count;
 
-    TTF_Font *ttf;
-    TTF_TextEngine *ttf_engine;
+    struct TTF_Font *ttf;
+    struct TTF_TextEngine *ttf_engine;
 
     sound_asset_t *sound_asset[MAX_SOUNDS];
     u16 sound_count;
@@ -79,11 +85,11 @@ typedef struct asset_manager_t {
 
 SDL_FRect assets_get_card_texture(u16 card_id);
 
-i32 load_textures_manager(renderer_t *Renderer, const char *path, arena_t *arena, asset_manager_t *AssetManager);
+i32 load_textures_manager(struct renderer_t *Renderer, const char *path, struct arena_t *arena, asset_manager_t *AssetManager);
 
 texture_asset_t *assets_get_texture(const char *name);
 
-asset_manager_t *assets_create_manager(arena_t *arena_allocator);
+asset_manager_t *assets_create_manager(struct arena_t *arena_allocator);
 
 /*
  * Retrieves the mine/magic/dungeon texture based on the number.
@@ -93,7 +99,7 @@ SDL_Texture *assets_get_resource_number(u16 card_id);
 /**
  * Populates an array with the most commonly used textures to avoid using the hashmap for lookups
  */
-void assets_populate_texture_cache();
+void assets_populate_texture_cache(void);
 
 /*
  *
@@ -116,4 +122,7 @@ SDL_FRect assets_get_res_box(u8 type);
  * Gets the digit texture for stats (mine, magic, dungeon).
  */
 SDL_FRect assets_get_stats_number(u8 number);
+#ifdef __cplusplus
+}
+#endif
 #endif // ASSETS_H

@@ -2,31 +2,23 @@
 
 ## Dependencies
 
+Linux is the currently supported platform. Windows is not supported yet.
+
 All dependencies should automatically be downloaded if they are missing, but they are listed here for completeness.
 
  - SDL3
  - SDL3_image
  - SDL3_ttf
  - SDL3_mixer
-
-### Ubuntu
-
-On top of the things you need to build SDL3, you also need `libwebp-dev` to process webp images.
+ - libwebp
 
 ## Installation
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cd build && make -j4
 ```
-NOTE: Currently you need to be running the binary from within the build folder for the assets to load properly.
 
-### Windows
-
-```ps1
-Remove-Item C:\Windows\System32
-```
-
-
+Assets are resolved from the absolute source path configured at build time, so the binary does not have to be run from the build folder. `config.cfg` is still written to the current working directory.
 
 ## Development
 
@@ -34,12 +26,31 @@ Remove-Item C:\Windows\System32
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug && cd build && make -j4
 ```
 
+Alternatively use the checked-in presets:
+
+```
+cmake --preset debug
+cmake --build --preset debug
+```
+
+Run the core tests with:
+
+```
+cmake -S . -B build -DBUILD_TESTS=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
 ### Language features
 
+The game and platform layers are written in C11. C++ is only used for the
+Dear ImGui debug UI and its SDL3 backend, because Dear ImGui is a C++ library.
+
+- C11 (GNU extensions enabled for anonymous structs/unions)
 - No templates
-- No exceptions
+- No exceptions in first-party code
 - No smart pointers
-- No multiple inheritance
+- No inheritance
 - No virtual functions
 - Judicious use of standard library
 
@@ -48,10 +59,9 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug && cd build && make -j4
 - This project follows the Python naming convention.
 - Custom types are suffixes with `_t`.
 - Types:
-  - Suffixed with `_t`, e.g. `struct my_type_t` if they are POD (Plain Old Data).
+  - Suffixed with `_t`, e.g. `struct my_type_t`.
   - Macro functions are pascal case e.g. `MyMacroFunction`.
   - Macro constants use capitals and underscores e.g. `MY_MACRO_CONSTANT`.
-
 
 ### Tracy
 

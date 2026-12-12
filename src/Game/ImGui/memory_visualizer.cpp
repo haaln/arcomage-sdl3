@@ -2,7 +2,7 @@
 #include "Core/StdAfx.h"
 
 #include "Game/game.h"
-#include "Platform/global_memory.h"
+#include "Platform/global.h"
 #include "dear-imgui/imgui.h"
 
 static void show_memory_stats(memory_t *Memory)
@@ -32,15 +32,15 @@ static void show_memory_stats(memory_t *Memory)
     // Helper function to draw memory bar visualization
 
     auto draw_memory_bar_stack = [&](const char *label,
-                                     StackAllocator *stack,
+                                     stack_t *stack,
                                      ImVec4 used_color = ImVec4(0.8f, 0.2f, 0.2f, 1.0f)) {
-        if(!stack || !stack->m_buffer) {
+        if(!stack || !stack->buffer) {
             ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "%s: Not initialized", label);
             return;
         }
 
-        float usage_ratio = stack->m_bufferLength > 0
-                                ? static_cast<float>(stack->m_offset) / static_cast<float>(stack->m_bufferLength)
+        float usage_ratio = stack->buffer_length > 0
+                                ? static_cast<float>(stack->offset) / static_cast<float>(stack->buffer_length)
                                 : 0.0f;
 
         // Memory bar dimensions
@@ -86,10 +86,10 @@ static void show_memory_stats(memory_t *Memory)
             ImGui::BeginTooltip();
             ImGui::Text("%s Details", label);
             ImGui::Separator();
-            ImGui::Text("Address: 0x%p", stack->m_buffer);
-            ImGui::Text("Used: %s", format_bytes(stack->m_offset).c_str());
-            ImGui::Text("Capacity: %s", format_bytes(stack->m_bufferLength).c_str());
-            ImGui::Text("Free: %s", format_bytes(stack->m_bufferLength - stack->m_offset).c_str());
+            ImGui::Text("Address: 0x%p", stack->buffer);
+            ImGui::Text("Used: %s", format_bytes(stack->offset).c_str());
+            ImGui::Text("Capacity: %s", format_bytes(stack->buffer_length).c_str());
+            ImGui::Text("Free: %s", format_bytes(stack->buffer_length - stack->offset).c_str());
             ImGui::Text("Usage: %.2f%%", usage_ratio * 100.0f);
 
             if(usage_ratio > 0.0f) {
@@ -117,15 +117,15 @@ static void show_memory_stats(memory_t *Memory)
     };
 
     auto draw_memory_bar_arena = [&](const char *label,
-                                     ArenaAllocator *arena,
+                                     arena_t *arena,
                                      ImVec4 used_color = ImVec4(0.8f, 0.2f, 0.2f, 1.0f)) {
-        if(!arena || !arena->m_buffer) {
+        if(!arena || !arena->buffer) {
             ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "%s: Not initialized", label);
             return;
         }
 
         float usage_ratio =
-            arena->m_capacity > 0 ? static_cast<float>(arena->m_offset) / static_cast<float>(arena->m_capacity) : 0.0f;
+            arena->capacity > 0 ? static_cast<float>(arena->offset) / static_cast<float>(arena->capacity) : 0.0f;
 
         // Memory bar dimensions
         ImVec2 canvas_pos = ImGui::GetCursorScreenPos();
@@ -169,10 +169,10 @@ static void show_memory_stats(memory_t *Memory)
             ImGui::BeginTooltip();
             ImGui::Text("%s Details", label);
             ImGui::Separator();
-            ImGui::Text("Address: 0x%p", arena->m_buffer);
-            ImGui::Text("Used: %s", format_bytes(arena->m_offset).c_str());
-            ImGui::Text("Capacity: %s", format_bytes(arena->m_capacity).c_str());
-            ImGui::Text("Free: %s", format_bytes(arena->m_capacity - arena->m_offset).c_str());
+            ImGui::Text("Address: 0x%p", arena->buffer);
+            ImGui::Text("Used: %s", format_bytes(arena->offset).c_str());
+            ImGui::Text("Capacity: %s", format_bytes(arena->capacity).c_str());
+            ImGui::Text("Free: %s", format_bytes(arena->capacity - arena->offset).c_str());
             ImGui::Text("Usage: %.2f%%", usage_ratio * 100.0f);
 
             if(usage_ratio > 0.0f) {

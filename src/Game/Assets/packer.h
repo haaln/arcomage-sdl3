@@ -1,5 +1,10 @@
 #ifndef ASSET_PACKER_H
 #define ASSET_PACKER_H
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#include "Core/types.h"
 
 typedef struct asset_metadata_t {
     char type[4];   // PICS/WAVE/FONT/...
@@ -34,9 +39,12 @@ typedef struct asset_data_directory_t {
     asset_data_entry_t *entries;
 } asset_data_directory_t;
 
-typedef enum asset_compression_t : u8 {
+typedef enum asset_compression_t {
     COMPRESSION_NONE = 0,
     COMPRESSION_LZ4 = 1,
 } asset_compression_t;
 
+#ifdef __cplusplus
+}
+#endif
 #endif // !ASSET_PACKER_H

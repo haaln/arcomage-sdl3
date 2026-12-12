@@ -22,36 +22,36 @@ class AssetInspector
 
   private:
     // Inspector state
-    bool m_isOpen = true;
-    bool m_showAssetList = true;
-    bool m_showTexturePreview = true;
-    bool m_showAssetInfo = true;
-    bool m_showTools = true;
+    bool isOpen = true;
+    bool showAssetList = true;
+    bool showTexturePreview = true;
+    bool showAssetInfo = true;
+    bool showTools = true;
 
     // Asset browsing
-    char m_searchBuffer[256] = "";
-    // texture_id_t m_selectedTexture = TEXTURE_NONE;
-    // std::vector<texture_id_t> m_filteredTextures;
-    int m_selectedTexture = 0;
-    std::vector<int> m_filteredTextures;
-    int m_textureCount = 0;
+    char searchBuffer[256] = "";
+    // texture_id_t selectedTexture = TEXTURE_NONE;
+    // std::vector<texture_id_t> filteredTextures;
+    int selectedTexture = 0;
+    std::vector<int> filteredTextures;
+    int textureCount = 0;
 
     // Texture viewing
-    ViewMode m_viewMode = VIEW_FIT_WINDOW;
-    ChannelMode m_channelMode = CHANNEL_RGB;
-    float m_customZoom = 1.0f;
-    ImVec2 m_panOffset = { 0.0f, 0.0f };
-    bool m_showGrid = false;
-    bool m_showPixelInfo = false;
-    ImVec2 m_mousePixelPos = { -1, -1 };
-    ImVec4 m_mousePixelColor = { 0, 0, 0, 0 };
+    ViewMode viewMode = VIEW_FIT_WINDOW;
+    ChannelMode channelMode = CHANNEL_RGB;
+    float customZoom = 1.0f;
+    ImVec2 panOffset = { 0.0f, 0.0f };
+    bool showGrid = false;
+    bool showPixelInfo = false;
+    ImVec2 mousePixelPos = { -1, -1 };
+    ImVec4 mousePixelColor = { 0, 0, 0, 0 };
 
     // Tools
-    bool m_showMemoryStats = false;
-    bool m_showValidation = false;
-    int m_compareTextureA = 0;
-    int m_compareTextureB = 0;
-    bool m_showComparison = false;
+    bool showMemoryStats = false;
+    bool showValidation = false;
+    int compareTextureA = 0;
+    int compareTextureB = 0;
+    bool showComparison = false;
 
     // Constants
     static constexpr float MIN_ZOOM = 0.1f;

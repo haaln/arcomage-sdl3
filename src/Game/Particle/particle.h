@@ -1,5 +1,8 @@
 #ifndef PARTICLE_H
 #define PARTICLE_H
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include "Core/pool.h"
 #include "Core/types.h"
@@ -10,7 +13,6 @@
 
 struct arena_t;
 struct renderer_t;
-struct pool_t;
 
 typedef enum PARTICLE_TYPE {
     PARTICLE_NONE,
@@ -26,19 +28,12 @@ typedef struct particle_t {
     vec2_t velocity;
     vec2_t acceleration;
 
-    f32 age = 0.0F;      // The current age of the particle
-    f32 lifespan = 1.0F; // Maximum duration of the particle
+    f32 age;      // The current age of the particle
+    f32 lifespan; // Maximum duration of the particle
 
     SDL_Color color;
 
-    bool exploded = false;
-
-    // Obsolete; we dont use this. (we pass a copy of the particle instead)
-    particle_t *operator=(const particle_t *other)
-    {
-        *this = *other;
-        return this;
-    }
+    bool exploded;
 } particle_t;
 
 typedef struct particle_system_t {
@@ -68,4 +63,7 @@ void particle_spawn_explosion(particle_system_t *sys, particle_t parent);
  */
 void particle_system_reset(particle_system_t *particle_system);
 
+#ifdef __cplusplus
+}
+#endif
 #endif // !PARTICLE_H

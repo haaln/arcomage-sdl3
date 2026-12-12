@@ -1,19 +1,22 @@
 #ifndef ANIMATIONS_H
 #define ANIMATIONS_H
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include "Core/types.h"
 #include "Core/vec.h"
+
 #include "Game/Event/event_queue.h"
-#include <SDL3/SDL_rect.h>
 
-struct player_t;
-struct card_render_t;
 struct card_t;
+struct card_render_t;
+struct player_t;
 
-#define MAX_ANIMATIONS 32
-
+#define MAX_ANIMATIONS    32
 #define MAX_ANIM_CHANNELS 1
-typedef enum ANIM_CHANNEL_FLAGS : u8 {
+
+typedef enum ANIM_CHANNEL_FLAGS {
     ANIM_CHANNEL_POSITION = 0x1,
     ANIM_CHANNEL_SCALE = 0x2,
     ANIM_CHANNEL_ROTATION = 0x4,
@@ -24,20 +27,7 @@ typedef enum ANIM_CHANNEL_FLAGS : u8 {
     ANIM_CHANNEL_UNUSED2 = 0x80,
 } ANIM_CHANNEL_FLAGS;
 
-// typedef enum ANIM_CHANNEL_INDEX {
-//     CHANNEL_POSITION = 0,
-//     CHANNEL_SCALE,
-//     CHANNEL_ROTATION,
-//     CHANNEL_ALPHA,
-//     CHANNEL_COLOR,
-//     CHANNEL_BRIGHTNESS,
-//     CHANNEL_UNUSED,
-//     CHANNEL_UNUSED2,
-//     CHANNEL_COUNT
-// } ANIM_CHANNEL_INDEX;
-// using ANIM_CHANNEL_MASK = u8;
-
-typedef enum ANIM_EASING : u8 {
+typedef enum ANIM_EASING {
     ANIM_EASING_LINEAR,
     ANIM_EASING_QUAD,
     ANIM_EASING_SMOOTH,
@@ -64,13 +54,13 @@ typedef struct animation_t {
         };
     };
 
-    f32 elapsed = 0.0F;
-    f32 duration = 1.0F;
-    f32 lifetime = 0.5F;
-    ANIM_EASING type = ANIM_EASING_LINEAR;
+    f32 elapsed;
+    f32 duration;
+    f32 lifetime;
+    ANIM_EASING type;
 } animation_t;
 
-typedef enum ANIM_PHASE_TYPE : u8 {
+typedef enum ANIM_PHASE_TYPE {
     ANIM_PHASE_NONE,
     ANIM_PHASE_ANIMATION,
     ANIM_PHASE_LOGIC,
@@ -106,24 +96,17 @@ typedef struct anim_phase_t {
     bool event_done;
 } anim_phase_t;
 
-// TODO: Cleanup.
-// void animation_add(card_t *card, animation_t animation);
-// void animation_reset(card_t *card);
-// void animation_start(card_t *card);
-// void animation_stop(card_t *card);
-// void animation_remove(card_t *card);
+bool animation_is_active(struct card_t *card);
+void animation_update(struct card_t *card, f32 dt);
 
-bool animation_is_active(card_t *card);
-void animation_update(card_t *card, f32 dt);
+vec2_t animation_get_center_position_dest(struct card_render_t *card_render);
+vec2_t animation_get_top_position_dest(struct card_render_t *card_render, i32 number_of_cards_played_this_round);
+void animation_build_play_card_sequence(struct player_t *player, struct card_t *card);
+void animation_build_discard_card_sequence(struct player_t *player, struct card_t *card);
+void animation_build_shuffle_cards_into_deck_sequence(struct card_t *cards[], i32 count);
+void animation_build_draw_card_sequence(struct card_t *card, u8 slot);
 
-/**
- * Helpers
- */
-vec2_t animation_get_center_position_dest(card_render_t *card_render);
-vec2_t animation_get_top_position_dest(card_render_t *card_render, i32 number_of_cards_played_this_round);
-void animation_build_play_card_sequence(player_t *player, card_t *card);
-void animation_build_discard_card_sequence(player_t *player, card_t *card);
-void animation_build_shuffle_cards_into_deck_sequence(card_t *card[]);
-void animation_build_draw_card_sequence(card_t *card, u8 slot);
-
+#ifdef __cplusplus
+}
+#endif
 #endif // !ANIMATIONS_H

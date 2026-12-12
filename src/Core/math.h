@@ -1,5 +1,8 @@
 #ifndef UTIL_MATH
 #define UTIL_MATH
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include "Core/types.h"
 #include "vec.h"
@@ -23,7 +26,7 @@ static inline bool is_point_inside_rect(const rect_t Rectangle, const vec2_t Poi
     return Result;
 }
 
-static inline bool is_point_inside_rect(const SDL_FRect Rectangle, const vec2_t Point)
+static inline bool is_point_inside_rect_f(const SDL_FRect Rectangle, const vec2_t Point)
 {
     bool Result =
         ((Point.x >= Rectangle.x) && (Point.y >= Rectangle.y) && (Point.x < Rectangle.x + Rectangle.w) &&
@@ -44,18 +47,11 @@ static inline void extract_digits(i32 out_arr[], const i32 arr_len, const i32 nu
 
     // Get digits
     if(num >= 10) {
-#if 1
         while(index < arr_len && tmp >= 10) {
             i32 remainder = (i32)(tmp / 10);
             digits[index++] = tmp - (remainder * 10);
             tmp = remainder;
             (*out_num_len)++;
-#else
-        while(index < arr_len && tmp >= 10) {
-            digits[index++] = tmp % 10;
-            tmp /= 10;
-            (*num_len)++;
-#endif
         }
         digits[index] = (i32)tmp;
         (*out_num_len)++;
@@ -71,4 +67,7 @@ static inline void extract_digits(i32 out_arr[], const i32 arr_len, const i32 nu
         out_arr[j] = digits[tmp_index--];
 }
 
+#ifdef __cplusplus
+}
+#endif
 #endif // !UTIL_MATH

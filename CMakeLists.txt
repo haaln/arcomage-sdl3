@@ -2,7 +2,6 @@ CMAKE_MINIMUM_REQUIRED(VERSION 3.27)
 
 PROJECT(app)
 
-OPTION(CMAKE_BUILD_TYPE "Build type" Release)
 OPTION(HOT_RELOAD "Build game as DLL and enable hot-reloading" OFF)
 OPTION(USE_TRACY "Enable Tracy profiler. NOTE: This feature disables hot-reloading." OFF)
 
@@ -12,14 +11,61 @@ SET(APP arcomage)
 SET(GAME game)
 
 SET(CMAKE_CXX_STANDARD 23)
+SET(CMAKE_C_STANDARD 11)
+SET(CMAKE_C_STANDARD_REQUIRED ON)
+SET(CMAKE_C_EXTENSIONS ON)
 SET(CMAKE_BUILD_DIR ${PROJECT_SOURCE_DIR}/build)
 SET(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+SET(AVX512 "-mavx512f -mavx512dq -mavx512vl")
+SET(AVX2 "-mavx2")
+SET(EXPORT_SYMS "-rdynamic")
+SET(IGNORE_WARNS "-Wno-c99-designator -Wno-missing-braces")
+SET(IGNORE_C_WARNS "-Wno-missing-braces")
+
+IF(USE_TRACY)
+  SET(TRACY_STUFF "-I./src/Platform/tracy/ -DTRACY_ENABLE")
+ELSE()
+  SET(TRACY_STUFF "")
+ENDIF()
+
+SET(CMAKE_CXX_FLAGS_TRACE "-g ${AVX2} -Wall -Wextra -Wpedantic -fstack-protector -fsanitize=address ${EXPORT_SYMS}")
+SET(CMAKE_CXX_FLAGS_DEBUG "-g ${AVX2} -Wall -fstack-protector -fno-exceptions ${EXPORT_SYMS} ${IGNORE_WARNS} ${TRACY_STUFF}")
+SET(CMAKE_CXX_FLAGS_TEST "-g ${AVX2} -fstack-protector -O1 -D_FORTIFY_SOURCE -fno-exceptions ${IGNORE_WARNS} ${TRACY_STUFF}")
+SET(CMAKE_CXX_FLAGS_RELEASE "-s -O2 ${AVX2} -fno-exceptions -ftree-vectorize ${IGNORE_WARNS} -DNDEBUG")
+
+SET(CMAKE_C_FLAGS_TRACE "-g ${AVX2} -Wall -Wextra -Wpedantic -fstack-protector -fsanitize=address ${EXPORT_SYMS}")
+SET(CMAKE_C_FLAGS_DEBUG "-g ${AVX2} -Wall -fstack-protector ${EXPORT_SYMS} ${IGNORE_C_WARNS} ${TRACY_STUFF}")
+SET(CMAKE_C_FLAGS_TEST "-g ${AVX2} -fstack-protector -O1 -D_FORTIFY_SOURCE ${IGNORE_C_WARNS} ${TRACY_STUFF}")
+SET(CMAKE_C_FLAGS_RELEASE "-s -O2 ${AVX2} -ftree-vectorize ${IGNORE_C_WARNS} -DNDEBUG")
+
+#############################################
+# Defines interface
+
+SET(DEFINES defines)
+ADD_LIBRARY(${DEFINES} INTERFACE)
+TARGET_INCLUDE_DIRECTORIES(${DEFINES}
+  INTERFACE ${CMAKE_SOURCE_DIR}/src
+)
+TARGET_COMPILE_DEFINITIONS(${DEFINES}
+  INTERFACE
+    ASSET_PATH="${CMAKE_SOURCE_DIR}/assets"
+    GAME_PATH="${CMAKE_SOURCE_DIR}/src/Game"
+    PLATFORM_PATH="${CMAKE_SOURCE_DIR}/src/Platform"
+    GAME_IDENTIFIER="com.github.haaln.arcomage"
+    GAME_VERSION="0.6"
+    GAME_TITLE="Arcomage SDL3"
+)
 
 #############################################
 # Environment stuff
 
 IF(NOT CMAKE_BUILD_TYPE)
-  SET(CMAKE_BUILD_TYPE "Release" CACHE BOOL "" FORCE)
+  SET(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type" FORCE)
+ENDIF()
+
+IF(WIN32)
+  MESSAGE(FATAL_ERROR "Windows is not currently supported. Build on Linux.")
 ENDIF()
 
 IF(CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -28,6 +74,7 @@ IF(CMAKE_BUILD_TYPE STREQUAL "Debug")
   SET(SDL_STATIC OFF CACHE BOOL "" FORCE)
   SET(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
 ELSE()
+  SET(HOT_RELOAD OFF CACHE BOOL "" FORCE)
   SET(SDL_SHARED OFF CACHE BOOL "" FORCE)
   SET(SDL_STATIC ON CACHE BOOL "" FORCE)
   SET(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
@@ -69,30 +116,52 @@ TARGET_INCLUDE_DIRECTORIES(code_gen
   src/
 )
 
-# MESSAGE(STATUS "Generating code")
-# ADD_CUSTOM_COMMAND(
-#     TARGET code_gen
-#     POST_BUILD
-#     COMMAND code_gen 0
-# )
+SET(GENERATED_DIR ${CMAKE_BINARY_DIR}/generated)
+FILE(MAKE_DIRECTORY ${GENERATED_DIR})
+
+ADD_CUSTOM_COMMAND(
+  OUTPUT
+    ${GENERATED_DIR}/card_pfn_tbl_generated.c
+    ${GENERATED_DIR}/event_pfn_tbl_generated.c
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${GENERATED_DIR}
+  COMMAND $<TARGET_FILE:code_gen> 0 ${GENERATED_DIR}
+  DEPENDS
+    code_gen
+    ${CMAKE_SOURCE_DIR}/src/Game/Card/card_pfn.c
+    ${CMAKE_SOURCE_DIR}/src/Game/Event/event_pfn.c
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+  COMMENT "Generating card/event dispatch tables"
+  VERBATIM
+)
+
+ADD_CUSTOM_TARGET(generated_sources
+  DEPENDS
+    ${GENERATED_DIR}/card_pfn_tbl_generated.c
+    ${GENERATED_DIR}/event_pfn_tbl_generated.c
+)
 
 #############################################
 # Game Library (dll, so)
 
 set(GAME_SOURCES
-    src/Game/game.cpp
-    src/Game/Animation/animation.cpp
-    src/Game/Assets/assets.cpp
-    src/Game/Card/cards.cpp
-    src/Game/Input/input.cpp
-    src/Game/Event/event_queue.cpp
-    src/Game/Particle/particle.cpp
-    src/Game/Player/player.cpp
-    src/Game/Player/player_vfx.cpp
-    src/Game/Player/player_cheat.cpp
-    src/Game/Renderer/render.cpp
-    src/Game/Sound/sound.cpp
-    src/Game/UI/ui_.cpp
+    src/Game/game.c
+    src/Game/Animation/animation.c
+    src/Game/Assets/assets.c
+    src/Game/Card/card_data.c
+    src/Game/Card/card_pfn.c
+    ${GENERATED_DIR}/card_pfn_tbl_generated.c
+    src/Game/Card/cards.c
+    src/Game/Input/input.c
+    src/Game/Event/event_pfn.c
+    ${GENERATED_DIR}/event_pfn_tbl_generated.c
+    src/Game/Event/event_queue.c
+    src/Game/Particle/particle.c
+    src/Game/Player/player.c
+    src/Game/Player/player_vfx.c
+    src/Game/Player/player_cheat.c
+    src/Game/Renderer/render.c
+    src/Game/Sound/sound.c
+    src/Game/UI/ui.c
 )
 
 IF(HOT_RELOAD)
@@ -102,6 +171,7 @@ IF(HOT_RELOAD)
 
   TARGET_LINK_LIBRARIES(${GAME}
     PUBLIC
+      ${DEFINES}
     PRIVATE
   )
   SET_TARGET_PROPERTIES(${GAME}
@@ -120,6 +190,7 @@ ELSE()
   )
   TARGET_LINK_LIBRARIES(${GAME}
     PUBLIC
+      ${DEFINES}
     PRIVATE
   )
 ENDIF()
@@ -130,12 +201,32 @@ TARGET_INCLUDE_DIRECTORIES(${GAME}
     ${SDL3_SOURCE_DIR}/include
     ${SDL3_mixer_SOURCE_DIR}/include
     ${SDL3_image_SOURCE_DIR}/include
+    ${GENERATED_DIR}
     include/
     src/
   PRIVATE
 )
 
-TARGET_PRECOMPILE_HEADERS(${GAME} PUBLIC src/Core/StdAfx.h)
+ADD_DEPENDENCIES(${GAME} generated_sources)
+
+
+IF(BUILD_TESTS)
+  ENABLE_TESTING()
+  ADD_EXECUTABLE(core_tests
+    tests/test_core.c
+    src/Game/Event/event_queue.c
+    src/Core/arena.c
+    src/Core/pool.c
+    src/Core/log.c
+  )
+  TARGET_INCLUDE_DIRECTORIES(core_tests
+    PRIVATE
+      ${SDL3_SOURCE_DIR}/include
+      include/
+      src/
+  )
+  ADD_TEST(NAME core_tests COMMAND core_tests)
+ENDIF()
 
 #############################################
 # Main Program
@@ -158,29 +249,24 @@ SET(IMGUI_SOURCE
 )
 
 ADD_EXECUTABLE(${APP}
-    src/Platform/main.cpp
-    src/Platform/init.cpp
-    src/Platform/sdl_platform.cpp
-    src/Platform/reload.cpp
+    src/Platform/main.c
+    src/Platform/init.c
+    src/Platform/sdl_platform.c
+    src/Platform/reload.c
+    src/Platform/cvar.c
+    src/Platform/console.c
+    src/Platform/Renderer/sdl_renderer.c
 
-    src/Core/thread.cpp
-    src/Core/arena.cpp
-    src/Core/hash.cpp
-    src/Core/stack.cpp
-    src/Core/pool.cpp
-
-    src/Utils/file_io.cpp
-    src/Utils/log.cpp
-    src/Utils/cvar.cpp
-    src/Utils/console.cpp
-    src/Utils/font.cpp
-
-    src/Platform/Renderer/sdl_renderer.cpp
+    src/Core/arena.c
+    src/Core/hash.c
+    src/Core/stack.c
+    src/Core/pool.c
+    src/Core/file_io.c
+    src/Core/log.c
+    src/Core/font.c
 
     $<IF:$<CONFIG:Debug>,${IMGUI_SOURCE},>
 )
-
-TARGET_PRECOMPILE_HEADERS(${APP} REUSE_FROM ${GAME})
 
 TARGET_INCLUDE_DIRECTORIES(${APP}
   PUBLIC
@@ -192,6 +278,7 @@ TARGET_INCLUDE_DIRECTORIES(${APP}
 IF(CMAKE_BUILD_TYPE STREQUAL "Debug")
   TARGET_LINK_LIBRARIES(${APP}
     PUBLIC
+      ${DEFINES}
     PRIVATE
       SDL3::SDL3
       SDL3_image::SDL3_image
@@ -202,6 +289,7 @@ IF(CMAKE_BUILD_TYPE STREQUAL "Debug")
 ELSE()
   TARGET_LINK_LIBRARIES(${APP}
     PUBLIC
+      ${DEFINES}
     PRIVATE
       game
       SDL3::SDL3-static
@@ -215,28 +303,12 @@ ENDIF()
 ADD_CUSTOM_TARGET(run
     COMMAND ${APP}
     DEPENDS ${APP}
-    WORKING_DIRECTORY ${CMAKE_PROJECT_DIR}
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
 )
 
 # Export functions to game libray
 SET_TARGET_PROPERTIES(${APP} PROPERTIES
     ENABLE_EXPORTS ON
 )
-
-SET(AVX512 "-mavx512f -mavx512dq -mavx512vl")
-SET(AVX2 "-mavx2")
-SET(EXPORT_SYMS "-rdynamic")
-SET(IGNORE_WARNS "-Wno-c99-designator -Wno-missing-braces")
-
-IF(USE_TRACY)
-  SET(TRACY_STUFF "-I./src/Platform/tracy/ -DTRACY_ENABLE")
-ELSE()
-  SET(TRACY_STUFF "")
-ENDIF()
-
-SET(CMAKE_CXX_FLAGS_TRACE "-g ${AVX2} -Wall -Wextra -Wpedantic -fstack-protector -fsanitize=address ${EXPORT_SYMS}")
-SET(CMAKE_CXX_FLAGS_DEBUG "-g ${AVX2} -Wall -fstack-protector -fno-exceptions ${EXPORT_SYMS} ${IGNORE_WARNS} ${TRACY_STUFF}")
-SET(CMAKE_CXX_FLAGS_TEST "-g ${AVX2} -fstack-protector -O1 -D_FORTIFY_SOURCE -fno-exceptions ${IGNORE_WARNS} ${TRACY_STUFF}")
-SET(CMAKE_CXX_FLAGS_RELEASE "-s -O2 ${AVX2} -fno-exceptions -ftree-vectorize ${IGNORE_WARNS} -DNDEBUG")
 
 MESSAGE(STATUS "Built: ${CMAKE_BUILD_TYPE} mode")

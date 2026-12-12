@@ -6,16 +6,16 @@
 
 AssetInspector::AssetInspector()
 {
-    // m_filteredTextures.reserve(256);
+    // filteredTextures.reserve(256);
     // Initialize filtered textures with all textures
     for(int i = 1; i < MAX_TEXTURES; ++i) { // Skip TEXTURE_NONE
-        m_filteredTextures.push_back(static_cast<texture_id_t>(i));
+        filteredTextures.push_back(static_cast<texture_id_t>(i));
     }
 }
 
 void AssetInspector::Render(asset_manager_t *assetManager, bool asset_inspector_stats)
 {
-    if(!m_isOpen) return;
+    if(!isOpen) return;
 
     ImGui::SetNextWindowSize(ImVec2(800, 600), ImGuiCond_FirstUseEver);
 
@@ -26,22 +26,22 @@ void AssetInspector::Render(asset_manager_t *assetManager, bool asset_inspector_
         ImGui::Columns(2, "InspectorLayout", true);
 
         // Left panel - Asset list
-        if(m_showAssetList) {
+        if(showAssetList) {
             RenderAssetList(assetManager);
         }
 
         ImGui::NextColumn();
 
         // Right panel - Preview and info
-        if(m_showTexturePreview) {
+        if(showTexturePreview) {
             RenderTexturePreview(assetManager);
         }
 
-        if(m_showAssetInfo) {
+        if(showAssetInfo) {
             RenderAssetInfo(assetManager);
         }
 
-        if(m_showTools) {
+        if(showTools) {
             RenderTools(assetManager);
         }
 
@@ -50,7 +50,7 @@ void AssetInspector::Render(asset_manager_t *assetManager, bool asset_inspector_
     ImGui::End();
 
     // Separate windows
-    if(m_showComparison) {
+    if(showComparison) {
         RenderComparisonWindow(assetManager);
     }
 }
@@ -59,17 +59,17 @@ void AssetInspector::RenderMenuBar()
 {
     if(ImGui::BeginMenuBar()) {
         if(ImGui::BeginMenu("View")) {
-            ImGui::MenuItem("Asset List", nullptr, &m_showAssetList);
-            ImGui::MenuItem("Texture Preview", nullptr, &m_showTexturePreview);
-            ImGui::MenuItem("Asset Info", nullptr, &m_showAssetInfo);
-            ImGui::MenuItem("Tools", nullptr, &m_showTools);
+            ImGui::MenuItem("Asset List", nullptr, &showAssetList);
+            ImGui::MenuItem("Texture Preview", nullptr, &showTexturePreview);
+            ImGui::MenuItem("Asset Info", nullptr, &showAssetInfo);
+            ImGui::MenuItem("Tools", nullptr, &showTools);
             ImGui::EndMenu();
         }
 
         if(ImGui::BeginMenu("Tools")) {
-            ImGui::MenuItem("Memory Statistics", nullptr, &m_showMemoryStats);
-            ImGui::MenuItem("Asset Validation", nullptr, &m_showValidation);
-            ImGui::MenuItem("Texture Comparison", nullptr, &m_showComparison);
+            ImGui::MenuItem("Memory Statistics", nullptr, &showMemoryStats);
+            ImGui::MenuItem("Asset Validation", nullptr, &showValidation);
+            ImGui::MenuItem("Texture Comparison", nullptr, &showComparison);
             ImGui::EndMenu();
         }
 
@@ -79,10 +79,10 @@ void AssetInspector::RenderMenuBar()
 
 void AssetInspector::RenderAssetList(asset_manager_t *assetManager)
 {
-    ImGui::Text("Assets (%zu)", m_filteredTextures.size());
+    ImGui::Text("Assets (%zu)", filteredTextures.size());
 
     // Search bar
-    if(ImGui::InputText("Search", m_searchBuffer, sizeof(m_searchBuffer))) {
+    if(ImGui::InputText("Search", searchBuffer, sizeof(searchBuffer))) {
         FilterTextures(assetManager);
     }
 
@@ -90,17 +90,17 @@ void AssetInspector::RenderAssetList(asset_manager_t *assetManager)
 
     // Asset list
     if(ImGui::BeginChild("AssetList", ImVec2(0, 300))) {
-        for(auto index : m_filteredTextures) {
+        for(auto index : filteredTextures) {
             texture_asset_t *asset = GetTextureAsset(assetManager, index);
             if(!asset) continue;
 
-            bool isSelected = (m_selectedTexture == index);
+            bool isSelected = (selectedTexture == index);
 
             // Get display name from filename or enum
             std::string displayName = GetTextureDisplayName(index, asset);
 
             if(ImGui::Selectable(displayName.c_str(), isSelected)) {
-                m_selectedTexture = index;
+                selectedTexture = index;
                 ResetViewState();
             }
 
@@ -117,9 +117,9 @@ void AssetInspector::RenderAssetList(asset_manager_t *assetManager)
     ImGui::EndChild();
 
     // Asset operations
-    if(ImGui::Button("Reload Selected") && m_selectedTexture != TEXTURE_NONE) {
+    if(ImGui::Button("Reload Selected") && selectedTexture != TEXTURE_NONE) {
         // TODO: Implement reload functionality
-        // ReloadTexture(assetManager, m_selectedTexture);
+        // ReloadTexture(assetManager, selectedTexture);
     }
 
     ImGui::SameLine();
@@ -133,7 +133,7 @@ void AssetInspector::RenderTexturePreview(asset_manager_t *assetManager)
 {
     ImGui::Text("Texture Preview");
 
-    texture_asset_t *selectedAsset = GetTextureAsset(assetManager, m_selectedTexture);
+    texture_asset_t *selectedAsset = GetTextureAsset(assetManager, selectedTexture);
     if(!selectedAsset || !selectedAsset->texture) {
         ImGui::Text("No texture selected or texture not loaded");
         return;
@@ -165,8 +165,8 @@ void AssetInspector::RenderTexturePreview(asset_manager_t *assetManager)
 
     // Calculate texture position (centered with pan offset)
     ImVec2 texturePos;
-    texturePos.x = canvasPos.x + (canvasSize.x - displaySize.x) * 0.5f + m_panOffset.x;
-    texturePos.y = canvasPos.y + (canvasSize.y - displaySize.y) * 0.5f + m_panOffset.y;
+    texturePos.x = canvasPos.x + (canvasSize.x - displaySize.x) * 0.5f + panOffset.x;
+    texturePos.y = canvasPos.y + (canvasSize.y - displaySize.y) * 0.5f + panOffset.y;
 
     // Draw texture with channel filtering
     ImVec4 tintColor = GetChannelTint();
@@ -179,7 +179,7 @@ void AssetInspector::RenderTexturePreview(asset_manager_t *assetManager)
         ImGui::ColorConvertFloat4ToU32(tintColor));
 
     // Draw grid overlay
-    if(m_showGrid) {
+    if(showGrid) {
         DrawGridOverlay(drawList, texturePos, displaySize, texWidth, texHeight);
     }
 
@@ -191,15 +191,15 @@ void AssetInspector::RenderTexturePreview(asset_manager_t *assetManager)
     ImGui::InvisibleButton("TexturePreview", canvasSize);
 
     // Show pixel information
-    if(m_showPixelInfo && m_mousePixelPos.x >= 0) {
+    if(showPixelInfo && mousePixelPos.x >= 0) {
         ImGui::Text(
             "Pixel: (%.0f, %.0f) RGBA: (%.3f, %.3f, %.3f, %.3f)",
-            m_mousePixelPos.x,
-            m_mousePixelPos.y,
-            m_mousePixelColor.x,
-            m_mousePixelColor.y,
-            m_mousePixelColor.z,
-            m_mousePixelColor.w);
+            mousePixelPos.x,
+            mousePixelPos.y,
+            mousePixelColor.x,
+            mousePixelColor.y,
+            mousePixelColor.z,
+            mousePixelColor.w);
     }
 }
 
@@ -207,27 +207,27 @@ void AssetInspector::RenderPreviewControls()
 {
     // View mode
     const char *viewModeNames[] = { "Fit Window", "Actual Size", "Custom Zoom" };
-    int currentViewMode = static_cast<int>(m_viewMode);
+    int currentViewMode = static_cast<int>(viewMode);
     if(ImGui::Combo("View Mode", &currentViewMode, viewModeNames, 3)) {
-        m_viewMode = static_cast<ViewMode>(currentViewMode);
+        viewMode = static_cast<ViewMode>(currentViewMode);
     }
 
     // Custom zoom
-    if(m_viewMode == VIEW_CUSTOM_ZOOM) {
-        ImGui::SliderFloat("Zoom", &m_customZoom, MIN_ZOOM, MAX_ZOOM, "%.1fx");
+    if(viewMode == VIEW_CUSTOM_ZOOM) {
+        ImGui::SliderFloat("Zoom", &customZoom, MIN_ZOOM, MAX_ZOOM, "%.1fx");
     }
 
     // Channel mode
     const char *channelNames[] = { "RGB", "Red", "Green", "Blue", "Alpha", "Grayscale" };
-    int currentChannel = static_cast<int>(m_channelMode);
+    int currentChannel = static_cast<int>(channelMode);
     if(ImGui::Combo("Channels", &currentChannel, channelNames, 6)) {
-        m_channelMode = static_cast<ChannelMode>(currentChannel);
+        channelMode = static_cast<ChannelMode>(currentChannel);
     }
 
     // Display options
-    ImGui::Checkbox("Show Grid", &m_showGrid);
+    ImGui::Checkbox("Show Grid", &showGrid);
     ImGui::SameLine();
-    ImGui::Checkbox("Pixel Info", &m_showPixelInfo);
+    ImGui::Checkbox("Pixel Info", &showPixelInfo);
 
     // Reset view
     if(ImGui::Button("Reset View")) {
@@ -240,13 +240,13 @@ void AssetInspector::RenderAssetInfo(asset_manager_t *assetManager)
     ImGui::Text("Asset Information");
     ImGui::Separator();
 
-    texture_asset_t *selectedAsset = GetTextureAsset(assetManager, m_selectedTexture);
+    texture_asset_t *selectedAsset = GetTextureAsset(assetManager, selectedTexture);
     if(!selectedAsset) {
         ImGui::Text("No asset selected");
         return;
     }
 
-    ImGui::Text("ID: %d", static_cast<int>(m_selectedTexture));
+    ImGui::Text("ID: %d", static_cast<int>(selectedTexture));
     ImGui::Text("Filename: %s", selectedAsset->filename ? selectedAsset->filename : "N/A");
 
     if(selectedAsset->texture) {
@@ -283,11 +283,11 @@ void AssetInspector::RenderTools(asset_manager_t *assetManager)
 {
     if(ImGui::CollapsingHeader("Tools")) {
 
-        if(m_showMemoryStats) {
+        if(showMemoryStats) {
             RenderMemoryStats(assetManager);
         }
 
-        if(m_showValidation) {
+        if(showValidation) {
             RenderValidation(assetManager);
         }
     }
@@ -358,16 +358,16 @@ void AssetInspector::RenderComparisonWindow(asset_manager_t *assetManager)
 {
     ImGui::SetNextWindowSize(ImVec2(600, 400), ImGuiCond_FirstUseEver);
 
-    if(ImGui::Begin("Texture Comparison", &m_showComparison)) {
+    if(ImGui::Begin("Texture Comparison", &showComparison)) {
         // Texture selection
-        RenderTextureCombo("Texture A", m_compareTextureA);
-        RenderTextureCombo("Texture B", m_compareTextureB);
+        RenderTextureCombo("Texture A", compareTextureA);
+        RenderTextureCombo("Texture B", compareTextureB);
 
         ImGui::Separator();
 
         // Side-by-side comparison
-        texture_asset_t *assetA = GetTextureAsset(assetManager, m_compareTextureA);
-        texture_asset_t *assetB = GetTextureAsset(assetManager, m_compareTextureB);
+        texture_asset_t *assetA = GetTextureAsset(assetManager, compareTextureA);
+        texture_asset_t *assetB = GetTextureAsset(assetManager, compareTextureB);
 
         ImGui::Columns(2);
 
@@ -430,9 +430,9 @@ std::string AssetInspector::GetTextureDisplayName(int id, texture_asset_t *asset
 
 void AssetInspector::FilterTextures(asset_manager_t *assetManager)
 {
-    m_filteredTextures.clear();
+    filteredTextures.clear();
 
-    std::string searchLower = m_searchBuffer;
+    std::string searchLower = searchBuffer;
     std::transform(searchLower.begin(), searchLower.end(), searchLower.begin(), ::tolower);
 
     for(uint32_t i = 0; i < assetManager->texture_count; i++) {
@@ -440,7 +440,7 @@ void AssetInspector::FilterTextures(asset_manager_t *assetManager)
         std::string displayName = GetTextureDisplayName(i, asset);
         std::transform(displayName.begin(), displayName.end(), displayName.begin(), ::tolower);
         if(searchLower.empty() || displayName.find(searchLower) != std::string::npos) {
-            m_filteredTextures.push_back(i);
+            filteredTextures.push_back(i);
         }
     }
 
@@ -452,7 +452,7 @@ void AssetInspector::FilterTextures(asset_manager_t *assetManager)
     //     std::transform(displayName.begin(), displayName.end(), displayName.begin(), ::tolower);
     //
     //     if(searchLower.empty() || displayName.find(searchLower) != std::string::npos) {
-    //         m_filteredTextures.push_back(id);
+    //         filteredTextures.push_back(id);
     //     }
     // }
 }
@@ -462,7 +462,7 @@ ImVec2 AssetInspector::CalculateDisplaySize(int texWidth, int texHeight)
     ImVec2 availSize = ImGui::GetContentRegionAvail();
     availSize.y = std::min(availSize.y, 400.0f);
 
-    switch(m_viewMode) {
+    switch(viewMode) {
     case VIEW_FIT_WINDOW: {
         float scaleX = availSize.x / texWidth;
         float scaleY = availSize.y / texHeight;
@@ -470,14 +470,14 @@ ImVec2 AssetInspector::CalculateDisplaySize(int texWidth, int texHeight)
         return ImVec2(texWidth * scale, texHeight * scale);
     }
     case VIEW_ACTUAL_SIZE: return ImVec2(texWidth, texHeight);
-    case VIEW_CUSTOM_ZOOM: return ImVec2(texWidth * m_customZoom, texHeight * m_customZoom);
+    case VIEW_CUSTOM_ZOOM: return ImVec2(texWidth * customZoom, texHeight * customZoom);
     }
     return ImVec2(texWidth, texHeight);
 }
 
 ImVec4 AssetInspector::GetChannelTint()
 {
-    switch(m_channelMode) {
+    switch(channelMode) {
     case CHANNEL_RGB: return ImVec4(1, 1, 1, 1);
     case CHANNEL_RED: return ImVec4(1, 0, 0, 1);
     case CHANNEL_GREEN: return ImVec4(0, 1, 0, 1);
@@ -551,32 +551,32 @@ void AssetInspector::HandlePreviewInteraction(
 
     // Pan with middle mouse button
     if(ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) {
-        m_panOffset.x += io.MouseDelta.x;
-        m_panOffset.y += io.MouseDelta.y;
+        panOffset.x += io.MouseDelta.x;
+        panOffset.y += io.MouseDelta.y;
     }
 
     // Zoom with mouse wheel
     if(ImGui::IsItemHovered() && io.MouseWheel != 0.0f) {
-        if(m_viewMode == VIEW_CUSTOM_ZOOM) {
+        if(viewMode == VIEW_CUSTOM_ZOOM) {
             float zoomFactor = 1.0f + io.MouseWheel * 0.1f;
-            m_customZoom = std::clamp(m_customZoom * zoomFactor, MIN_ZOOM, MAX_ZOOM);
+            customZoom = std::clamp(customZoom * zoomFactor, MIN_ZOOM, MAX_ZOOM);
         }
     }
 
     // Pixel inspection
-    if(ImGui::IsItemHovered() && m_showPixelInfo) {
+    if(ImGui::IsItemHovered() && showPixelInfo) {
         ImVec2 mousePos = ImGui::GetMousePos();
         ImVec2 relativePos;
         relativePos.x = (mousePos.x - texturePos.x) / displaySize.x * texWidth;
         relativePos.y = (mousePos.y - texturePos.y) / displaySize.y * texHeight;
 
         if(relativePos.x >= 0 && relativePos.x < texWidth && relativePos.y >= 0 && relativePos.y < texHeight) {
-            m_mousePixelPos = relativePos;
+            mousePixelPos = relativePos;
             // TODO: Sample pixel color from texture/surface
             // This would require accessing the pixel data
-            m_mousePixelColor = ImVec4(1, 1, 1, 1); // Placeholder
+            mousePixelColor = ImVec4(1, 1, 1, 1); // Placeholder
         } else {
-            m_mousePixelPos = ImVec2(-1, -1);
+            mousePixelPos = ImVec2(-1, -1);
         }
     }
 }
@@ -605,8 +605,8 @@ void AssetInspector::RenderTextureCombo(const char *label, int selectedTexture)
 
 void AssetInspector::ResetViewState()
 {
-    m_panOffset = ImVec2(0, 0);
-    m_customZoom = 1.0f;
+    panOffset = ImVec2(0, 0);
+    customZoom = 1.0f;
 }
 
 bool AssetInspector::IsPowerOfTwo(int value)

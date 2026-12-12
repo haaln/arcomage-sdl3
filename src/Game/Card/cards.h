@@ -1,12 +1,16 @@
 #ifndef CARDS_H
 #define CARDS_H
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include "Core/types.h"
-#include <SDL3/SDL_rect.h>
+#include <stddef.h>
 
-struct pool_t;
-struct player_t;
-struct display_settings_t;
+typedef struct card_t card_t;
+typedef struct pool_t pool_t;
+typedef struct player_t player_t;
+typedef struct display_settings_t display_settings_t;
 
 typedef struct town_start_conditions_t {
     union {
@@ -73,95 +77,92 @@ typedef enum { CARD_NONE, CARD_RED, CARD_BLUE, CARD_GREEN, CARD_COUNT } CARD_TYP
 
 // TODO: Insert padding.
 typedef struct card_data_t {
-    const char *card_name = "NULL";
-    u8 card_id = 0;
+    const char *card_name;
+    u8 card_id;
 
     union {
         struct {
-            i8 brick_mod = 0;
-            i8 gem_mod = 0;
-            i8 recruit_mod = 0;
-            i8 mine_mod = 0;
-            i8 magic_mod = 0;
-            i8 dungeon_mod = 0;
+            i8 brick_mod;
+            i8 gem_mod;
+            i8 recruit_mod;
+            i8 mine_mod;
+            i8 magic_mod;
+            i8 dungeon_mod;
         };
         i8 self_mod[6]; // [brick, gem, recruit, mine, magic, dungeon]
     };
 
     union {
         struct {
-            i8 enemy_brick_mod = 0;
-            i8 enemy_gem_mod = 0;
-            i8 enemy_recruit_mod = 0;
-            i8 enemy_mine_mod = 0;
-            i8 enemy_magic_mod = 0;
-            i8 enemy_dungeon_mod = 0;
+            i8 enemy_brick_mod;
+            i8 enemy_gem_mod;
+            i8 enemy_recruit_mod;
+            i8 enemy_mine_mod;
+            i8 enemy_magic_mod;
+            i8 enemy_dungeon_mod;
         };
         i8 enemy_mod[6]; // [brick, gem, recruit, mine, magic, dungeon]
     };
 
     union {
         struct {
-            i8 tower = 0;
-            i8 wall = 0;
+            i8 tower;
+            i8 wall;
         };
         i8 self_hp[2]; // [tower, wall]
     };
 
     union {
         struct {
-            i8 enemy_tower = 0;
-            i8 enemy_wall = 0;
+            i8 enemy_tower;
+            i8 enemy_wall;
         };
         i8 enemy_hp[2]; // [enemy_tower, enemy_wall]
     };
 
     union {
         struct {
-            i8 enemy_damage = 0;
-            i8 self_damage = 0;
+            i8 enemy_damage;
+            i8 self_damage;
         };
         i8 damage[2]; // [enemy_damage, self_damage]
     };
 
     // NOTE: Remove this and check based on card_id or put a b8 for inherent properties?
-    bool additional_turn = false;
+    bool additional_turn;
 
-    u8 cost = 0;
+    u8 cost;
 
     // NOTE: Remove this and check based on card_id or put a b8 for inherent properties?
-    bool can_be_discarded = true;
+    bool cannot_be_discarded;
 } card_data_t;
+
+extern const card_data_t cards[];
 
 struct card_t;
 CARD_TYPE card_get_type(u8 card_id);
 
-constexpr start_conditions_t card_get_start_conditions(HOUSE_NAME name);
+start_conditions_t card_get_start_conditions(tavern_name_t name);
 
 /**
  * Removes the specified card from the deck and decrements the amount of cards the owner has in their hand. Frees
  * the memory associated with the card.
  */
-void card_destroy_and_dec_total(pool_t *pool_allocator, player_t *player, i32 index);
+void card_destroy_and_dec_total(pool_t *pool_allocator, struct player_t *player, i32 index);
 
 /**
  * Only remove card without decrementing
  */
 void card_destroy(pool_t *pool_allocator, card_t *card);
 
-/**
- * Creates a card, optionally with parameters.
- */
 card_t *card_create(pool_t *pool);
-card_t *card_create(pool_t *pool, u8 card_id);
-card_t *card_create(pool_t *pool, CARD_TYPE type);
+card_t *card_create_id(pool_t *pool, u8 card_id);
+card_t *card_create_type(pool_t *pool, CARD_TYPE type);
 
 void card_get_new(card_t *cards[], i32 card_slot, display_settings_t *display_settings, pool_t *pool_allocator);
 
-/**
- * Initialize the random seed, time NOW if seed NULL. Create cards (MAX_CARDS_IN_HAND)
- */
-void cards_init(pool_t *pool_allocator, card_t *cards[], i64 seed = 0);
+void cards_init(pool_t *pool_allocator, card_t *cards[], i64 seed);
+void cards_reset(void);
 
 card_data_t card_get_data(u8 card_id);
 
@@ -172,6 +173,26 @@ typedef void (*card_effect_pfn)(player_t *player, player_t *opponent);
  */
 card_effect_pfn card_get_function(player_t *player, player_t *opponent, u8 card_id);
 
-start_conditions_t card_get_random_conditions();
+extern card_effect_pfn card_function_table[256];
 
-#endif // CARDS_H
+// Implemented in card_pfn.c and referenced by the generated dispatch table.
+void card_motherlode(player_t *player, player_t *opponent);
+void card_copy_mine(player_t *player, player_t *opponent);
+void card_foundations(player_t *player, player_t *opponent);
+void card_flood_water(player_t *player, player_t *opponent);
+void card_barracks(player_t *player, player_t *opponent);
+void card_switch_walls(player_t *player, player_t *opponent);
+void card_copy_magic(player_t *player, player_t *opponent);
+void card_baubles(player_t *player, player_t *opponent);
+void card_lightning_shard(player_t *player, player_t *opponent);
+void card_spizzer(player_t *player, player_t *opponent);
+void card_corrosion_cloud(player_t *player, player_t *opponent);
+void card_unicorn(player_t *player, player_t *opponent);
+void card_elven_archers(player_t *player, player_t *opponent);
+
+start_conditions_t card_get_random_conditions(void);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

@@ -1,6 +1,11 @@
 #ifndef TYPES_H
 #define TYPES_H
+#ifdef __cplusplus
+extern "C" {
+#endif
 
+#include <stdalign.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 #define EXPORT(x)
@@ -27,4 +32,7 @@ typedef struct string_t {
     char *data;
 } string_t;
 
+#ifdef __cplusplus
+}
+#endif
 #endif // TYPES_H

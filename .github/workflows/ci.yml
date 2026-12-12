@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  source-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for Unicode tag characters
+        run: python3 scripts/check_unicode.py
+
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, release]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build libasound2-dev libpulse-dev libudev-dev
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DBUILD_TESTS=ON -DSDL_X11=OFF -DSDL_WAYLAND=OFF -DSDL_OFFSCREEN=ON
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }} -j2
+      - name: Unit tests
+        run: ctest --test-dir build/${{ matrix.preset }} --output-on-failure
+      - name: Smoke test (headless)
+        run: |
+          cd build/${{ matrix.preset }}
+          timeout 5 ./arcomage || test $? -eq 124
+        env:
+          SDL_VIDEODRIVER: offscreen
+          SDL_AUDIODRIVER: dummy

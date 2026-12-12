@@ -5,7 +5,7 @@
 #include "Game/ImGui/asset_inspector.h"
 #include "Game/game.h"
 #include "Platform/Renderer/sdl_renderer.h"
-#include "Platform/global_memory.h"
+#include "Platform/global.h"
 #include "Platform/sdl_platform.h"
 
 #include "dear-imgui/imgui.h"
@@ -14,11 +14,13 @@
 
 #include <SDL3/SDL_render.h>
 #include <cctype>
+#include <new>
+#include <pthread.h>
 
 // Forward declare
-void mt_self_recompile(void *);
+void *mt_self_recompile(void *);
 static void debug_render_recompile_popup(memory_t *memory);
-extern void self_recompile(); // crt0.cpp
+extern "C" void self_recompile(void);
 
 #if DEBUG_IMGUI
 ImGuiContext *platform_imgui_init(memory_t *memory)
@@ -55,7 +57,13 @@ ImGuiContext *platform_imgui_init(memory_t *memory)
     return ctx;
 }
 
-extern void game_render_debug_ui(memory_t *memory);
+extern "C" void game_render_debug_ui(memory_t *memory);
+
+extern "C" void platform_imgui_process_event(const SDL_Event *event)
+{
+    ImGui_ImplSDL3_ProcessEvent(event);
+}
+
 void platform_imgui_render(memory_t *memory)
 {
 
@@ -93,7 +101,12 @@ void platform_request_recompile(memory_t *memory)
     g_recompile.finished = false;
     g_recompile.requested = true;
 
-    thread_add_task(&memory->thread_pool_low, mt_self_recompile, nullptr);
+        #if (__linux__)
+    pthread_t thread = {};
+    pthread_create(&thread, nullptr, mt_self_recompile, nullptr);
+    pthread_detach(thread);
+        #else
+        #endif
 }
     #endif
 
@@ -121,11 +134,9 @@ struct DebugFlags {
 //     return strdup(buf);
 // }
 
-extern bool g_debug_flags_changed;
-extern DebugFlags g_debug_flags;
-extern int g_debugflags_len;
+extern "C" bool g_debug_flags_changed;
     #define STRINGIFY(x) #x
-void mt_self_recompile(void *)
+void *mt_self_recompile(void *)
 {
     self_recompile();
     g_recompile.finished = true;
@@ -137,6 +148,7 @@ void mt_self_recompile(void *)
         // }
         g_debug_flags_changed = false;
     }
+    return nullptr;
 }
 
 static void debug_render_recompile_popup(memory_t *memory)

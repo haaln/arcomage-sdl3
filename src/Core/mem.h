@@ -1,8 +1,13 @@
 #ifndef UTIL_MEM
 #define UTIL_MEM
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include <Core/ASSERT.h>
 #include <Core/types.h>
+#include <stddef.h>
+#include <string.h>
 
 /**
  * CLEAN CODE everyone!!!
@@ -47,4 +52,7 @@ static inline uintptr_t mem_align_forward(uintptr_t addr, u32 align)
     return p;
 }
 
+#ifdef __cplusplus
+}
+#endif
 #endif // UTIL_MEM

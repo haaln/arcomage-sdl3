@@ -1,10 +1,11 @@
 #include "debug_ui.h"
 
 #include "Core/config.h"
-#include "Platform/global_memory.h"
+#include "Core/log.h"
+
+#include "Platform/global.h"
 #include "Platform/reload.h"
 #include "Platform/sdl_imgui.h"
-#include "Utils/log.h"
 #if DEBUG_IMGUI
 
     #include "Core/StdAfx.h"
@@ -15,7 +16,7 @@
 
     #include "Platform/Renderer/sdl_renderer.h"
 
-    #include "Game/Card/card_data.cpp"
+    #include "Game/Card/card_data.c"
 card_data_t card_get_data(u8 id)
 {
     return cards[id];
@@ -40,7 +41,9 @@ struct DebugFlags {
 };
 // constexpr int g_debugflags_len = sizeof(DebugFlags);
 DebugFlags g_debug_flags;
-bool g_debug_flags_changed;
+extern "C" {
+bool g_debug_flags_changed = false;
+}
 
 static bool can_play_card_int(player_t *player, card_data_t card);
 static void debug_render_menu_bar(memory_t *memory);

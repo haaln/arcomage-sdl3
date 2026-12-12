@@ -1,10 +1,14 @@
 #ifndef PLAYER_VFX_H
 #define PLAYER_VFX_H
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include "Core/vec.h"
+#include "Game/Card/cards.h"
 #include "player.h"
 
-enum SIDE { PLAYER, OPPONENT };
+typedef enum SIDE { SIDE_PLAYER, SIDE_OPPONENT } SIDE;
 
 // TODO: use opaque?
 typedef struct ui_pos_t {
@@ -18,4 +22,7 @@ typedef struct ui_map_t {
 } ui_map_t;
 
 void apply_card_vfx_tbl(player_t *player, player_t *opponent, const card_data_t card_data);
+#ifdef __cplusplus
+}
+#endif
 #endif

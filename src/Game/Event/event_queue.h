@@ -1,5 +1,8 @@
 #ifndef EVENT_QUEUE_H
 #define EVENT_QUEUE_H
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 // TODO: Refactor events to use channels.
 // Unless specified events are pushed onto a mixed/global queue.
@@ -7,16 +10,11 @@
 
 #include "Core/types.h"
 
-#define MAX_EVENTS 16
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+#define MAX_EVENTS 64
 
 struct arena_t;
-struct arena_t;
 
-// Events are defined as X-macros because C++ is a very good language :)
+// Events are defined as X-macros.
 typedef enum EVENT {
 #define X(event) event,
 #include "game_events.def"
@@ -58,7 +56,7 @@ typedef enum EVENT_CHANNEL {
 } EVENT_CHANNEL;
 
 // Rename this function.
-eventlist_t *create_event_list(arena_t *arena_allocator);
+eventlist_t *create_event_list(struct arena_t *arena_allocator);
 
 /**
  * Polls for events inside the EventList. If every event has been processed then queue is automatically cleared;
@@ -96,12 +94,12 @@ void event_push(event_t event);
 void events_init(eventlist_t *events);
 
 // TODO: Please move me somewhere else. This is only used *once* (inside code_gen.cpp even).
-#include "string.h"
+#include <string.h>
 static inline bool event_id_from_string(const char *s, EVENT *out)
 {
 #define X(name)                                                                                                        \
     if(strcmp(s, #name) == 0) {                                                                                        \
-        *out = EVENT::name; /* To scope, or to no-scope? (360) */                                                      \
+        *out = name; /* To scope, or to no-scope? (360) */                                                             \
         return true;                                                                                                   \
     }
 #include "../Event/game_events.def"
@@ -118,5 +116,7 @@ static inline const char *enum_to_str(EVENT event)
     return "";
 }
 
-} // !extern "C"
-#endif // EVENT_QUEUE_H
+#ifdef __cplusplus
+}
+#endif
+#endif

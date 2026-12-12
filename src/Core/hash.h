@@ -1,5 +1,8 @@
 #ifndef HASH_H
 #define HASH_H
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include "Core/types.h"
 
@@ -15,18 +18,18 @@ typedef struct hash_entry {
 
 typedef struct hash_map_t {
     hash_entry_t *buckets[HASH_TABLE_SIZE];
-    arena_t *allocator;
-    u32 next_handle = 1;
-    u32 count = 0; // Total unique hash entries.
+    struct arena_t *allocator;
+    u32 next_handle;
+    u32 count; // Total unique hash entries.
 } hash_map_t;
 
-extern "C" {
-
-void hash_table_init(hash_map_t *table, arena_t *arena);
+void hash_table_init(hash_map_t *table, struct arena_t *arena);
 
 i32 hash_table_insert(hash_map_t *table, const char *key, uint16_t value);
 
 i32 hash_table_find(hash_map_t *table, const char *key, uint16_t *value);
 
-} // extern "C"
+#ifdef __cplusplus
+}
+#endif
 #endif // HASH_H

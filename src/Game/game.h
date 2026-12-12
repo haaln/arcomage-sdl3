@@ -1,24 +1,26 @@
 #ifndef GAME_H
 #define GAME_H
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include "Animation/animation.h"
 #include "Card/cards.h"
+#include "Core/arena.h"
 #include "Core/config.h"
 #include "Core/pool.h"
+#include "Core/stack.h"
 #include "Core/types.h"
 #include "Event/event_queue.h"
 #include "Particle/particle.h"
+#include "Platform/console.h"
 #include "Platform/sdl_platform.h"
 #include "Player/player.h"
-#include "Utils/console.h"
-
-extern "C" {
 
 struct particle_system_t;
 struct renderer_t;
 struct memory_t;
-class ArenaAllocator;
-struct StackAllocator;
+struct arena_t;
 struct eventlist_t;
 struct player_t;
 struct SDL_Renderer;
@@ -63,6 +65,7 @@ typedef enum CARD_POSITION : u8 {
 } CARD_POSITION;
 
 #define MAX_ANIMATIONS_PHASES 5
+#define MAX_CARDS_PLAYED      32
 typedef struct card_render_t {
     anim_phase_t phase[MAX_ANIMATIONS_PHASES];
     SDL_FRect pos;
@@ -102,20 +105,21 @@ typedef struct rendercard_t {
  * All the data that the renderer needsto draw one frame.
  */
 typedef struct frame_context_t {
-    card_t last_played_cards[MAX_CARDS_IN_HAND];
+    card_t last_played_cards[MAX_CARDS_PLAYED];
+    i32 last_played_count;
     display_settings_t display_settings;
 
-    asset_manager_t *asset_manager;
+    struct asset_manager_t *asset_manager;
 
-    renderer_t *renderer;
+    struct renderer_t *renderer;
     player_t player;
     player_t enemy;
 
     bool console_enabled;
-    console_t *console;
+    struct console_t *console;
 
-#ifdef DEBUG_IMGUI
-    memory_t *memory;
+#if DEBUG_IMGUI
+    struct memory_t *memory;
 #endif
 
     u16 tower_max;
@@ -139,10 +143,10 @@ typedef struct game_instance_t {
     player_t player;
     player_t enemy;
     start_conditions_t house;
-    card_t *last_played_cards[MAX_CARDS_IN_HAND];
-    ArenaAllocator *instance_arena; // Belongs to game_stack_allocator.
-    pool_t *card_pool;              // Belongs to game_stack_allocator.
-    i32 cards_played;               // TODO: rename to cards_in_pile;
+    card_t *last_played_cards[MAX_CARDS_PLAYED];
+    arena_t *instance_arena; // Belongs to game_stack_allocator.
+    pool_t *card_pool;       // Belongs to game_stack_allocator.
+    i32 cards_played;        // TODO: rename to cards_in_pile;
     bool player_turn;
     bool initialized;
 } game_instance_t;
@@ -164,15 +168,15 @@ typedef struct debugflags_t {
 /**
  * Has everything that the game needs to run.
  *
- * TODO: Currently some things exist in memory_t, which should be here.
+ * TODO: Currently some things exist in struct memory_t, which should be here.
  */
 typedef struct game_t {
     particle_system_t particle_system; //
     eventlist_t events;                // Global events for game.
 
-    ArenaAllocator *game_arena;           // Belongs to permanent_arena. Used for resources related to the game.
-    StackAllocator *game_stack_allocator; // Belongs to permanent_arena. Used to push game instances (for now).
-    game_instance_t *instance;            // Initialized whenever a 'new game' is started.
+    arena_t *game_arena;             // Belongs to permanent_arena. Used for resources related to the game.
+    stack_t *game_stack_allocator;   // Belongs to permanent_arena. Used to push game instances (for now).
+    game_instance_t *instance;                   // Initialized whenever a 'new game' is started.
 
     // A more 'traditional' would have a more flexible architecture using layers/scene hierarchy, but it's fine for this
     // game. It's already over-engineered as it is and extending it doesn't provide much time-investment return.
@@ -181,31 +185,25 @@ typedef struct game_t {
 
     debugflags_t debugflags;
 #ifndef NDEBUG
-    f32 target_fps = 60.0F;
+    f32 target_fps;
 #endif
 } game_t;
 
-extern "C" {
-/**
- * These functions are imported from the application layer and functionally serves as singletons. This is
- * to avoid passing in the Managers in any function that needs it (i.e. for laziness/brevity). It's implemented in
- * the application layer obviously.
- */
-asset_manager_t *get_assetmanager();
-particle_system_t *get_particle_system();
-platform_context_t *get_platform_context();
-renderer_t *get_renderer();
-memory_t *get_memory();
-}
-
-EXPORT(game_update_and_render) void game_update_and_render(memory_t *memory);
-EXPORT(game_shutdown) void game_shutdown(memory_t *memory);
-EXPORT(game_init) i32 game_init(memory_t *memory);
-EXPORT(game_reload) i32 load_callback(memory_t *memory);
+EXPORT(game_update_and_render) void game_update_and_render(struct memory_t *memory);
+EXPORT(game_shutdown) void game_shutdown(struct memory_t *memory);
+EXPORT(game_init) i32 game_init(struct memory_t *memory);
+EXPORT(game_reload) i32 load_callback(struct memory_t *memory);
 EXPORT(game_unload) i32 unload_callback();
 
-void game_render_debug_ui(memory_t *memory);
+void game_render_debug_ui(struct memory_t *memory);
 
-} // extern "C"
+i32 game_create_instance(game_t *game, stack_t *stack_allocator);
+void game_destroy_instance(game_t *game);
+void game_check_win(game_t *game);
 
+particle_system_t *get_particle_system(void);
+
+#ifdef __cplusplus
+}
+#endif
 #endif // GAME_H

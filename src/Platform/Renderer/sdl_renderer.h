@@ -1,7 +1,9 @@
 #ifndef SDL3_RENDERER_H__
 #define SDL3_RENDERER_H__
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-#include "Core/futex.h"
 #include "Core/types.h"
 
 #include <SDL3/SDL_blendmode.h>
@@ -40,7 +42,7 @@ typedef struct render_cmd_t{
  *
  */
 typedef struct render_cmd_t {
-    SDL_Texture *texture;
+    struct SDL_Texture *texture;
     union {
         struct {
             SDL_FRect src, dst;
@@ -57,29 +59,31 @@ typedef struct render_cmd_t {
             SDL_FRect rect;
         }; // DRAW*
     };
-    u8 alpha = 255;
-    SDL_BlendMode blend_mode = SDL_BLENDMODE_BLEND;
-    enum { NONE, DRAW_RECT, DRAW_RECT_FILL, TEX, TEX_ROTATED, FONT } type = NONE;
-    bool _src_null = (src.y + src.x + src.w + src.h == 0) ? true : false; // No need to actually fill this in.
-    bool _dst_null = (dst.y + dst.x + dst.w + dst.h == 0) ? true : false; // No need to actually fill this in.
+    u8 alpha;                 // = 255;
+    SDL_BlendMode blend_mode; // = SDL_BLENDMODE_BLEND;
+    enum { NONE, DRAW_RECT, DRAW_RECT_FILL, TEX, TEX_ROTATED, FONT } type;
+    bool _src_null;
+    bool _dst_null;
 } render_cmd_t;
 
 #define MAX_COMMAND_COUNT 2048
 
 typedef struct renderer_t {
-    SDL_Renderer *Renderer;
-    futex_t futex;
+    struct SDL_Renderer *Renderer;
     render_cmd_t command_buffer[MAX_COMMAND_COUNT];
     i32 cmd_count;
 } renderer_t;
 
-i32 render_init(renderer_t *renderer, platform_context_t *platform_context);
+i32 render_init(renderer_t *renderer, struct platform_context_t *platform_context);
 
 void render_begin_frame(renderer_t *renderer);
 void render_push_command(renderer_t *renderer, render_cmd_t cmd);
 void render_end_frame(renderer_t *renderer);
 void render_dispatch_frame(renderer_t *renderer);
 
-bool render_set_vsync(memory_t *memory, int argc, char **argv);
+bool render_set_vsync(struct memory_t *memory, int argc, char **argv);
 
+#ifdef __cplusplus
+}
+#endif
 #endif
